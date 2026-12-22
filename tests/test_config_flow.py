@@ -1,5 +1,7 @@
 """Config flow."""
 
+import asyncio
+
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -8,7 +10,7 @@ from homeassistant.const import CONF_TOKEN, CONF_URL, CONF_VERIFY_SSL
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 
-from custom_components.solidping.api import normalize_url
+from custom_components.solidping.api import browser_url, normalize_url
 from custom_components.solidping.const import CONF_HEARTBEAT, DOMAIN
 
 from .conftest import TOKEN, FakeSolidPing
@@ -23,9 +25,9 @@ async def submit(hass: HomeAssistant, url: str, token: str = TOKEN) -> dict:
         flow["flow_id"],
         {
             CONF_URL: url,
-            CONF_TOKEN: token,
             CONF_VERIFY_SSL: True,
             CONF_HEARTBEAT: False,
+            **({CONF_TOKEN: token} if token else {}),
         },
     )
 
@@ -55,6 +57,99 @@ async def test_errors(hass: HomeAssistant, server: FakeSolidPing) -> None:
         "base": "cannot_connect"
     }
     assert (await submit(hass, "ftp://acme.com"))["errors"] == {CONF_URL: "invalid_url"}
+
+
+async def answered(hass: HomeAssistant, flow_id: str) -> dict:
+    """Let the user answer in SolidPing, then the browser go on."""
+    await hass.config_entries.flow._progress[flow_id]._approval_task
+    return await hass.config_entries.flow.async_configure(flow_id)
+
+
+async def test_approve(hass: HomeAssistant, server: FakeSolidPing) -> None:
+    """Without a token, SolidPing gives one once the user has approved."""
+    result = await submit(hass, server.url, "")
+    assert result["type"] is FlowResultType.EXTERNAL_STEP
+    assert result["url"] == f"{server.url}/d/device?user_code=WDJP-4KXR"
+    assert result["description_placeholders"] == {"code": "WDJP-4KXR"}
+    result = await answered(hass, result["flow_id"])
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"] == {
+        CONF_URL: server.url,
+        CONF_TOKEN: TOKEN,
+        CONF_VERIFY_SSL: True,
+    }
+    await hass.async_block_till_done()
+
+
+@pytest.mark.parametrize(
+    ("code", "error"),
+    [("access_denied", "approval_denied"), ("expired_token", "approval_expired")],
+)
+async def test_not_approved(
+    hass: HomeAssistant, server: FakeSolidPing, code: str, error: str
+) -> None:
+    """The form comes back, and submitting it asks again."""
+    server.approval = [code, ""]
+    result = await answered(hass, (await submit(hass, server.url, ""))["flow_id"])
+    assert result["errors"] == {"base": error}
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {CONF_URL: server.url, CONF_VERIFY_SSL: True, CONF_HEARTBEAT: False},
+    )
+    result = await answered(hass, result["flow_id"])
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+
+
+async def test_closed_dialog(hass: HomeAssistant, server: FakeSolidPing) -> None:
+    """Closing the dialog stops the polling."""
+    server.approval = ["authorization_pending"] * 1000
+    result = await submit(hass, server.url, "")
+    task = hass.config_entries.flow._progress[result["flow_id"]]._approval_task
+    hass.config_entries.flow.async_abort(result["flow_id"])
+    await asyncio.wait([task], timeout=5)
+    assert task.cancelled()
+
+
+async def test_approval_not_available(
+    hass: HomeAssistant, server: FakeSolidPing
+) -> None:
+    """An older server needs a token."""
+    server.approvals = False
+    assert (await submit(hass, server.url, ""))["errors"] == {
+        CONF_TOKEN: "token_needed"
+    }
+
+
+async def test_reauth_approved(
+    hass: HomeAssistant, server: FakeSolidPing, loaded: MockConfigEntry
+) -> None:
+    """An expired access is renewed the same way."""
+    server.token = "pat_new"
+    flow = await loaded.start_reauth_flow(hass)
+    await hass.config_entries.flow.async_configure(flow["flow_id"], {})
+    result = await answered(hass, flow["flow_id"])
+    assert result["reason"] == "reauth_successful"
+    assert loaded.data[CONF_TOKEN] == "pat_new"
+    await hass.async_block_till_done()
+
+
+@pytest.mark.parametrize(
+    ("base", "link", "expected"),
+    [
+        ("http://solidping:4000", "https://acme.com/d/device", None),
+        ("http://localhost:4000", "http://localhost:4000/d/device", None),
+        (
+            "http://nas.local:4000",
+            "http://localhost:4000/d/device?user_code=A",
+            "http://nas.local:4000/d/device?user_code=A",
+        ),
+        ("https://acme.com", "javascript:alert(1)", "https://acme.com/alert(1)"),
+    ],
+)
+def test_browser_url(base: str, link: str, expected: str | None) -> None:
+    """The server knows its public address, unless nobody told it."""
+    assert browser_url(base, link) == (expected or link)
 
 
 async def test_reauth(

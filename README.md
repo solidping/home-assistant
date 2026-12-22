@@ -14,20 +14,19 @@ server.
 
    Or by hand: **Settings > Marketplace > Add from link**, with `https://github.com/solidping/home-assistant`.
 2. Restart Home Assistant if it asks for it.
-3. In SolidPing, create an API token (**Account > Tokens**).
-4. Add the integration, and give the address of your server and the token:
+3. Add the integration, and give the address of your server:
 
    [![Add the SolidPing integration to your Home Assistant.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=solidping)
 
    Or by hand: **Settings > Devices & services > Add integration > SolidPing**.
+4. SolidPing opens in your browser: pick the organization and click **Approve**.
 
 Home Assistant 2026.10 has no Marketplace. There, use [HACS](https://www.hacs.xyz/): menu (top right),
 **Custom repositories**, the same address with the type **Integration**, then download **SolidPing** and restart.
 
 Without either: copy `custom_components/solidping` into the `custom_components` folder of your configuration.
 
-Needs Home Assistant 2026.10 or later. A token belongs to the organization it was created in, so
-the form does not ask for one: add the integration once per organization, each time with a token of that organization.
+Needs Home Assistant 2026.10 or later. Add the integration once per organization.
 
 ## What you get
 
@@ -128,6 +127,10 @@ internet. A status change or an incident is read at once, response times at most
 not available, it polls every minute.
 
 ## Permissions
+
+The approval creates an API token named **Home Assistant** in your SolidPing account, valid 90 days. Home Assistant then
+asks you to approve again, the same way. To avoid that, or if your server cannot approve from the browser, create a
+token yourself (**Account > Tokens**) in the organization you want, and enter it in the form.
 
 A token acts as its owner. A viewer's token is enough for the sensors. The switches, the maintenance actions and the
 creation of the heartbeat check need the user role.

@@ -3,51 +3,61 @@
     "step": {
       "user": {
         "title": "Se connecter à SolidPing",
-        "description": "Créez un jeton d'API dans SolidPing, dans la page **Jetons** de votre compte. L'organisation est celle où vous créez le jeton : il n'y a rien d'autre à saisir.",
+        "description": "SolidPing s'ouvre dans votre navigateur : choisissez l'organisation, cliquez sur **Approuver**, et c'est fini.",
         "data": {
           "url": "Adresse du serveur",
-          "token": "Jeton d'API",
+          "token": "Jeton d'API (facultatif)",
           "verify_ssl": "Vérifier le certificat TLS",
           "heartbeat": "M'alerter quand Home Assistant est hors ligne"
         },
         "data_description": {
           "url": "Gardez la valeur par défaut pour le service hébergé, ou donnez l'adresse de votre propre serveur.",
-          "token": "Commence par pat_. Prenez celui d'un utilisateur qui peut modifier les checks pour les mettre en pause et démarrer des maintenances.",
+          "token": "Laissez vide pour approuver l'accès dans SolidPing. À remplir seulement pour utiliser votre propre jeton, qui commence par pat_.",
           "verify_ssl": "À désactiver seulement pour un serveur au certificat auto-signé.",
           "heartbeat": "Crée dans SolidPing un check heartbeat que Home Assistant contacte chaque minute."
         }
       },
       "reconfigure": {
         "title": "Reconfigurer SolidPing",
+        "description": "Validez pour approuver de nouveau l'accès dans SolidPing.",
         "data": {
           "url": "Adresse du serveur",
-          "token": "Jeton d'API",
+          "token": "Jeton d'API (facultatif)",
           "verify_ssl": "Vérifier le certificat TLS"
         },
         "data_description": {
           "url": "La même organisation doit y être accessible.",
-          "token": "Un jeton de la même organisation.",
+          "token": "Laissez vide pour approuver l'accès dans SolidPing. À remplir seulement pour utiliser votre propre jeton, qui commence par pat_.",
           "verify_ssl": "À désactiver seulement pour un serveur au certificat auto-signé."
         }
       },
       "reauth_confirm": {
-        "title": "Nouveau jeton nécessaire",
-        "description": "SolidPing refuse le jeton d'API de {organization}. Il a peut-être expiré ou été révoqué.",
-        "data": { "token": "Jeton d'API" },
-        "data_description": { "token": "Un nouveau jeton de la même organisation." }
+        "title": "Accès à renouveler",
+        "description": "SolidPing refuse l'accès de {organization}. Il a peut-être expiré ou été révoqué. Validez pour l'approuver de nouveau dans SolidPing.",
+        "data": { "token": "Jeton d'API (facultatif)" },
+        "data_description": {
+          "token": "Laissez vide pour approuver l'accès dans SolidPing. À remplir seulement pour utiliser votre propre jeton, qui commence par pat_."
+        }
+      },
+      "approve": {
+        "title": "Approuver dans SolidPing",
+        "description": "Choisissez l'organisation dans SolidPing, vérifiez que le code est **{code}**, confirmez que la demande vient de vous, puis cliquez sur **Approuver**. Revenez ensuite ici."
       }
     },
     "error": {
+      "approval_denied": "L'accès a été refusé dans SolidPing. Validez pour redemander.",
+      "approval_expired": "L'accès n'a pas été approuvé à temps. Validez pour redemander.",
       "cannot_connect": "SolidPing est injoignable à cette adresse, ou a refusé la requête.",
       "forbidden": "SolidPing reconnaît ce jeton mais refuse l'accès. Prenez-en un de type Accès complet, et vérifiez dans SolidPing que votre compte n'a pas de changement de mot de passe ou de double authentification en attente.",
       "invalid_auth": "Ce serveur n'accepte pas ce jeton. Vérifiez qu'il a été créé sur ce serveur, copié en entier, qu'il n'a pas expiré et qu'il n'est pas limité à MCP.",
-      "invalid_url": "Cette adresse n'est pas valide."
+      "invalid_url": "Cette adresse n'est pas valide.",
+      "token_needed": "Ce serveur ne sait pas approuver un accès depuis le navigateur. Mettez-le à jour, ou créez un jeton d'API dans la page Jetons de votre compte et saisissez-le ici."
     },
     "abort": {
       "already_configured": "Cette organisation est déjà configurée.",
-      "reauth_successful": "Le jeton a été remplacé.",
+      "reauth_successful": "L'accès a été renouvelé.",
       "reconfigure_successful": "Les réglages ont été enregistrés.",
-      "wrong_organization": "Ce jeton appartient à une autre organisation."
+      "wrong_organization": "Ce n'est pas l'organisation configurée ici."
     }
   },
   "options": {

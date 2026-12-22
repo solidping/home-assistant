@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from dataclasses import dataclass
 from http import HTTPStatus
 from typing import Any
 from urllib.parse import quote
@@ -12,6 +13,8 @@ from yarl import URL
 
 PAGE_SIZE = 100
 REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=30)
+DEVICE_GRANT = "urn:ietf:params:oauth:grant-type:device_code"
+LOOPBACK_HOSTS = ("localhost", "127.0.0.1", "::1")
 
 
 class SolidPingError(Exception):
@@ -30,6 +33,26 @@ class SolidPingNotFoundError(SolidPingError):
     """The resource does not exist."""
 
 
+class SolidPingApprovalError(SolidPingError):
+    """The approval of a token is pending or failed (RFC 8628, section 3.5)."""
+
+    def __init__(self, code: str) -> None:
+        """Keep the error code."""
+        super().__init__(code)
+        self.code = code
+
+
+@dataclass(frozen=True)
+class Approval:
+    """A token that the user has to approve in SolidPing."""
+
+    device_code: str
+    user_code: str
+    url: str
+    expires_in: float
+    interval: float
+
+
 def normalize_url(url: str) -> str:
     """Return the base URL of a server, whatever page of it was pasted."""
     url = url.strip()
@@ -44,14 +67,31 @@ def normalize_url(url: str) -> str:
         raise ValueError(f"Invalid URL: {url}") from err
 
 
+def browser_url(base: str, link: str) -> str:
+    """Return a page of the server at an address that the browser can open.
+
+    The server gives its public address, which can differ from the one Home
+    Assistant uses. A server that was not told its address says localhost.
+    """
+    page, server = URL(link), URL(base)
+    if page.scheme in ("http", "https") and (
+        page.host not in LOOPBACK_HOSTS or server.host in LOOPBACK_HOSTS
+    ):
+        return str(page)
+    return str(server.with_path(page.path).with_query(page.query))
+
+
 class SolidPingClient:
     """Calls the API of one organization, the one the token belongs to."""
 
-    def __init__(self, session: aiohttp.ClientSession, url: str, token: str) -> None:
+    def __init__(
+        self, session: aiohttp.ClientSession, url: str, token: str = ""
+    ) -> None:
         """Initialize the client."""
         self._session = session
         self._base = f"{url}/api/v1"
-        self._headers = {"Authorization": f"Bearer {token}"}
+        self._url = url
+        self._headers = {"Authorization": f"Bearer {token}"} if token else {}
         self.org = ""
 
     def _org_url(self, path: str) -> str:
@@ -89,6 +129,8 @@ class SolidPingClient:
             body = await resp.json(content_type=None)
         except ValueError:
             body = None
+        if isinstance(body, dict) and isinstance(body.get("error"), str):
+            raise SolidPingApprovalError(body["error"])
         message = f"HTTP {resp.status}"
         if isinstance(body, dict) and body.get("title"):
             message = str(body["title"])
@@ -121,6 +163,51 @@ class SolidPingClient:
             if len(data) < PAGE_SIZE or not following or following == cursor:
                 return list(items.values())
             cursor = following
+
+    async def async_request_approval(self, name: str) -> Approval:
+        """Ask for a token, which the user approves in SolidPing."""
+        body = await self._request(
+            "POST", f"{self._base}/auth/device", json={"clientName": name}
+        )
+        try:
+            return Approval(
+                device_code=body["device_code"],
+                user_code=body["user_code"],
+                url=browser_url(self._url, body["verification_uri_complete"]),
+                expires_in=float(body["expires_in"]),
+                interval=float(body.get("interval", 5)),
+            )
+        except (KeyError, TypeError, ValueError) as err:
+            raise SolidPingError("Unexpected answer to the token request") from err
+
+    async def async_wait_for_token(self, approval: Approval) -> str:
+        """Return the token once the user has approved it."""
+        interval = approval.interval
+        try:
+            async with asyncio.timeout(approval.expires_in):
+                while True:
+                    await asyncio.sleep(interval)
+                    try:
+                        body = await self._request(
+                            "POST",
+                            f"{self._base}/auth/device/token",
+                            json={
+                                "grant_type": DEVICE_GRANT,
+                                "device_code": approval.device_code,
+                            },
+                        )
+                    except SolidPingApprovalError as err:
+                        if err.code == "slow_down":
+                            interval += 5
+                        elif err.code != "authorization_pending":
+                            raise
+                    except SolidPingError:
+                        # The server may be restarting: the request survives it.
+                        continue
+                    else:
+                        return body["access_token"]
+        except TimeoutError as err:
+            raise SolidPingApprovalError("expired_token") from err
 
     async def async_identify(self) -> dict[str, Any]:
         """Return the token's organization, and use its current slug from now on.

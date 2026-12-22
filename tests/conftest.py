@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import AsyncGenerator
+import re
 from typing import Any
 
 from aiohttp import web
@@ -53,6 +54,10 @@ class FakeSolidPing:
         self.realtime = True
         self.fail_window_checks = False
         self.forbidden = False
+        # Answers to the polls: an error code, or "" for the token.
+        self.approval = ["authorization_pending", ""]
+        self.approvals = True
+        self.approval_link = ""
 
     def app(self) -> web.Application:
         """Return the application."""
@@ -60,7 +65,7 @@ class FakeSolidPing:
         @web.middleware
         async def guard(request: web.Request, handler: Any) -> web.StreamResponse:
             self.requests.append(f"{request.method} {request.path}")
-            if "/heartbeat/" not in request.path:
+            if not re.search("/heartbeat/|/auth/device", request.path):
                 if request.headers.get("Authorization") != f"Bearer {self.token}":
                     return web.json_response({"title": "Invalid"}, status=401)
                 if request.match_info.get("org", self.slug) != self.slug:
@@ -72,6 +77,8 @@ class FakeSolidPing:
         app.add_routes(
             [
                 web.get("/api/v1/auth/me", self._me),
+                web.post("/api/v1/auth/device", self._start_approval),
+                web.post("/api/v1/auth/device/token", self._poll_approval),
                 web.get(f"{org}/checks", self._list_checks),
                 web.post(f"{org}/checks", self._create_check),
                 web.get(f"{org}/checks/{{uid}}", self._get_check),
@@ -95,6 +102,27 @@ class FakeSolidPing:
                 await socket.send_json(
                     {"type": "update", "entity": entity, "kinds": list(kinds)}
                 )
+
+    async def _start_approval(self, request: web.Request) -> web.Response:
+        if not self.approvals:
+            return web.json_response({"title": "Not found"}, status=404)
+        assert await request.json() == {"clientName": "Home Assistant"}
+        link = self.approval_link or f"{self.url}/d/device?user_code=WDJP-4KXR"
+        return web.json_response(
+            {
+                "device_code": "secret",
+                "user_code": "WDJP-4KXR",
+                "verification_uri_complete": link,
+                "expires_in": 900,
+                "interval": 0.01,
+            }
+        )
+
+    async def _poll_approval(self, request: web.Request) -> web.Response:
+        assert (await request.json())["device_code"] == "secret"
+        if error := self.approval.pop(0):
+            return web.json_response({"error": error}, status=400)
+        return web.json_response({"access_token": self.token, "token_type": "Bearer"})
 
     async def _me(self, _request: web.Request) -> web.Response:
         if self.forbidden:
