@@ -5,7 +5,7 @@
 
 ### Features
 
-* connect by approving in SolidPing ([#5](https://github.com/solidping/home-assistant/issues/5)) ([2ef40ce](https://github.com/solidping/home-assistant/commit/2ef40ce3ec0e22178cbe7500558c58a351622074))
+* **Connect without an API token**: enter the server address, pick the organization in SolidPing and click **Approve**, and Home Assistant finishes the setup. Renewing an expired access and reconfiguring work the same way. With SolidPing 0.74 or later, the browser returns to Home Assistant by itself through My Home Assistant; otherwise, you compare a code and the integration waits for the approval. The token field stays, now optional ([#5](https://github.com/solidping/home-assistant/issues/5)) ([2ef40ce](https://github.com/solidping/home-assistant/commit/2ef40ce3ec0e22178cbe7500558c58a351622074))
 
 ## [0.1.1](https://github.com/solidping/home-assistant/compare/v0.1.0...v0.1.1) (2026-12-22)
 
