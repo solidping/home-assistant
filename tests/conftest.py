@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import asyncio
+from base64 import urlsafe_b64encode
 from collections.abc import AsyncGenerator
+from hashlib import sha256
 import re
 from typing import Any
 
@@ -58,6 +60,9 @@ class FakeSolidPing:
         self.approval = ["authorization_pending", ""]
         self.approvals = True
         self.approval_link = ""
+        # How the server takes a redirect: "yes", "refused" or "ignored".
+        self.redirects = "refused"
+        self.redirect: dict[str, str] = {}
 
     def app(self) -> web.Application:
         """Return the application."""
@@ -106,7 +111,14 @@ class FakeSolidPing:
     async def _start_approval(self, request: web.Request) -> web.Response:
         if not self.approvals:
             return web.json_response({"title": "Not found"}, status=404)
-        assert await request.json() == {"clientName": "Home Assistant"}
+        body = await request.json()
+        assert body.pop("clientName") == "Home Assistant"
+        if body and self.redirects == "refused":
+            return web.json_response({"error": "invalid_request"}, status=400)
+        echo = {}
+        if self.redirects == "yes":
+            self.redirect = body
+            echo = {"redirect_uri": body["redirectUri"]}
         link = self.approval_link or f"{self.url}/d/device?user_code=WDJP-4KXR"
         return web.json_response(
             {
@@ -115,11 +127,21 @@ class FakeSolidPing:
                 "verification_uri_complete": link,
                 "expires_in": 900,
                 "interval": 0.01,
+                **echo,
             }
         )
 
     async def _poll_approval(self, request: web.Request) -> web.Response:
-        assert (await request.json())["device_code"] == "secret"
+        body = await request.json()
+        assert body["device_code"] == "secret"
+        if self.redirect:
+            digest = sha256(body["code_verifier"].encode()).digest()
+            challenge = urlsafe_b64encode(digest).decode().rstrip("=")
+            assert body["grant_type"] == "authorization_code"
+            assert challenge == self.redirect["codeChallenge"]
+            if body["code"] != "good":
+                return web.json_response({"error": "invalid_grant"}, status=400)
+            return web.json_response({"access_token": self.token})
         if error := self.approval.pop(0):
             return web.json_response({"error": error}, status=400)
         return web.json_response({"access_token": self.token, "token_type": "Bearer"})

@@ -4,11 +4,17 @@ import asyncio
 
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.typing import ClientSessionGenerator
 
 from homeassistant.config_entries import SOURCE_USER
 from homeassistant.const import CONF_TOKEN, CONF_URL, CONF_VERIFY_SSL
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers.config_entry_oauth2_flow import (
+    AUTH_CALLBACK_PATH,
+    MY_AUTH_CALLBACK_PATH,
+)
+from homeassistant.setup import async_setup_component
 
 from custom_components.solidping.api import browser_url, normalize_url
 from custom_components.solidping.const import CONF_HEARTBEAT, DOMAIN
@@ -63,6 +69,56 @@ async def answered(hass: HomeAssistant, flow_id: str) -> dict:
     """Let the user answer in SolidPing, then the browser go on."""
     await hass.config_entries.flow._progress[flow_id]._approval_task
     return await hass.config_entries.flow.async_configure(flow_id)
+
+
+@pytest.mark.parametrize(
+    ("answer", "errors"),
+    [
+        ("code=good", None),
+        ("code=late", {"base": "approval_expired"}),
+        ("error=access_denied", {"base": "approval_denied"}),
+    ],
+)
+async def test_redirect(
+    hass: HomeAssistant,
+    server: FakeSolidPing,
+    hass_client_no_auth: ClientSessionGenerator,
+    answer: str,
+    errors: dict | None,
+) -> None:
+    """SolidPing sends the browser back, through My Home Assistant."""
+    assert await async_setup_component(hass, "auth", {})
+    hass.config.components.add("my")
+    server.redirects = "yes"
+    result = await submit(hass, server.url, "")
+    assert result["type"] is FlowResultType.EXTERNAL_STEP
+    assert result["step_id"] == "approve"
+    assert server.redirect["redirectUri"] == MY_AUTH_CALLBACK_PATH
+    browser = await hass_client_no_auth()
+    state = server.redirect["state"]
+    resp = await browser.get(f"{AUTH_CALLBACK_PATH}?state={state}&{answer}")
+    assert resp.status == 200
+    result = await hass.config_entries.flow.async_configure(result["flow_id"])
+    if errors:
+        assert result["errors"] == errors
+        return
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"][CONF_TOKEN] == TOKEN
+    await hass.async_block_till_done()
+
+
+@pytest.mark.parametrize("redirects", ["refused", "ignored"])
+async def test_approve_on_older_servers(
+    hass: HomeAssistant, server: FakeSolidPing, redirects: str
+) -> None:
+    """A server without the redirect is polled."""
+    hass.config.components.add("my")
+    server.redirects = redirects
+    result = await submit(hass, server.url, "")
+    assert result["step_id"] == "approve_code"
+    result = await answered(hass, result["flow_id"])
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
 
 
 async def test_approve(hass: HomeAssistant, server: FakeSolidPing) -> None:

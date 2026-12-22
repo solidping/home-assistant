@@ -13,6 +13,7 @@ from yarl import URL
 
 PAGE_SIZE = 100
 REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=30)
+CODE_GRANT = "authorization_code"
 DEVICE_GRANT = "urn:ietf:params:oauth:grant-type:device_code"
 LOOPBACK_HOSTS = ("localhost", "127.0.0.1", "::1")
 
@@ -51,6 +52,8 @@ class Approval:
     url: str
     expires_in: float
     interval: float
+    # SolidPing sends the browser back with a code, instead of being polled.
+    redirects: bool = False
 
 
 def normalize_url(url: str) -> str:
@@ -164,11 +167,26 @@ class SolidPingClient:
                 return list(items.values())
             cursor = following
 
-    async def async_request_approval(self, name: str) -> Approval:
-        """Ask for a token, which the user approves in SolidPing."""
-        body = await self._request(
-            "POST", f"{self._base}/auth/device", json={"clientName": name}
-        )
+    async def async_request_approval(
+        self, name: str, redirect: dict[str, str] | None = None
+    ) -> Approval:
+        """Ask for a token, which the user approves in SolidPing.
+
+        With a redirect, SolidPing sends the browser back to it. A server that
+        does not know the redirect refuses it, or ignores it when it is older.
+        """
+        url = f"{self._base}/auth/device"
+        body: dict[str, Any] = {}
+        if redirect:
+            try:
+                body = await self._request(
+                    "POST", url, json={"clientName": name, **redirect}
+                )
+            except SolidPingApprovalError as err:
+                if err.code != "invalid_request":
+                    raise
+        if not body:
+            body = await self._request("POST", url, json={"clientName": name})
         try:
             return Approval(
                 device_code=body["device_code"],
@@ -176,9 +194,26 @@ class SolidPingClient:
                 url=browser_url(self._url, body["verification_uri_complete"]),
                 expires_in=float(body["expires_in"]),
                 interval=float(body.get("interval", 5)),
+                redirects=bool(body.get("redirect_uri")),
             )
         except (KeyError, TypeError, ValueError) as err:
             raise SolidPingError("Unexpected answer to the token request") from err
+
+    async def async_exchange_code(
+        self, approval: Approval, code: str, verifier: str
+    ) -> str:
+        """Return the token, for the code that came with the redirect."""
+        body = await self._request(
+            "POST",
+            f"{self._base}/auth/device/token",
+            json={
+                "grant_type": CODE_GRANT,
+                "device_code": approval.device_code,
+                "code": code,
+                "code_verifier": verifier,
+            },
+        )
+        return body["access_token"]
 
     async def async_wait_for_token(self, approval: Approval) -> str:
         """Return the token once the user has approved it."""

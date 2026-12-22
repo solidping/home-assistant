@@ -7,6 +7,7 @@ from collections.abc import Mapping
 from typing import Any
 
 import voluptuous as vol
+from yarl import URL
 
 from homeassistant.config_entries import (
     SOURCE_REAUTH,
@@ -18,6 +19,9 @@ from homeassistant.config_entries import (
 from homeassistant.const import CONF_TOKEN, CONF_URL, CONF_VERIFY_SSL
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.config_entry_oauth2_flow import (
+    LocalOAuth2ImplementationWithPkce,
+)
 from homeassistant.helpers.selector import (
     TextSelector,
     TextSelectorConfig,
@@ -37,6 +41,7 @@ from .api import (
 from .const import CONF_HEARTBEAT, DEFAULT_URL, DOMAIN
 from .coordinator import SolidPingConfigEntry
 
+CLIENT_ID = "home-assistant"
 CLIENT_NAME = "Home Assistant"
 
 _TOKEN = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
@@ -74,6 +79,8 @@ class SolidPingConfigFlow(ConfigFlow, domain=DOMAIN):
         self._approval: Approval | None = None
         self._approval_task: asyncio.Task[None] | None = None
         self._approval_error = ""
+        self._code = ""
+        self._verifier = ""
 
     @callback
     def async_remove(self) -> None:
@@ -88,6 +95,27 @@ class SolidPingConfigFlow(ConfigFlow, domain=DOMAIN):
             token,
         )
 
+    async def _async_redirect(self) -> dict[str, str] | None:
+        """Return where SolidPing sends the browser once the user has answered.
+
+        Home Assistant builds it, with the state that resumes this flow.
+        """
+        oauth = LocalOAuth2ImplementationWithPkce(
+            self.hass, DOMAIN, CLIENT_ID, self._input[CONF_URL], ""
+        )
+        try:
+            url = URL(await oauth.async_generate_authorize_url(self.flow_id))
+        except RuntimeError:
+            # Without My Home Assistant, nor the address the browser uses.
+            return None
+        self._verifier = oauth.code_verifier
+        return {
+            "clientId": CLIENT_ID,
+            "redirectUri": url.query["redirect_uri"],
+            "codeChallenge": url.query["code_challenge"],
+            "state": url.query["state"],
+        }
+
     async def _async_submit(self, user_input: dict[str, Any]) -> ConfigFlowResult:
         """Use the token of the form, or have one approved in SolidPing."""
         self._input = user_input
@@ -99,16 +127,21 @@ class SolidPingConfigFlow(ConfigFlow, domain=DOMAIN):
         if token := user_input.get(CONF_TOKEN, "").strip():
             return await self._async_use_token(token)
         try:
-            self._approval = await self._client().async_request_approval(CLIENT_NAME)
+            self._approval = await self._client().async_request_approval(
+                CLIENT_NAME, await self._async_redirect()
+            )
         except SolidPingNotFoundError:
             return self._show_form({CONF_TOKEN: "token_needed"})
         except SolidPingError:
             return self._show_form({"base": "cannot_connect"})
         self._approval_error = ""
+        self._code = ""
+        if self._approval.redirects:
+            return await self.async_step_approve()
         self._approval_task = self.hass.async_create_background_task(
             self._async_wait_for_approval(self._approval), "solidping approval"
         )
-        return await self.async_step_approve()
+        return await self.async_step_approve_code()
 
     async def _async_wait_for_approval(self, approval: Approval) -> None:
         """Move the flow on once the user has answered in SolidPing."""
@@ -120,17 +153,27 @@ class SolidPingConfigFlow(ConfigFlow, domain=DOMAIN):
             self._approval_error = (
                 "approval_denied" if err.code == "access_denied" else "approval_expired"
             )
-        self._approval = None
-        await self.hass.config_entries.flow.async_configure(self.flow_id)
+        await self.hass.config_entries.flow.async_configure(self.flow_id, {})
 
     async def async_step_approve(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Send the user to SolidPing, which asks for the organization."""
-        if self._approval is None:
+        """Send the user to SolidPing, which sends them back with a code."""
+        if user_input is not None:
+            self._code = user_input.get("code", "")
+            if not self._code:
+                self._approval_error = "approval_denied"
+            return self.async_external_step_done(next_step_id="approved")
+        return self.async_external_step(step_id="approve", url=self._approval.url)
+
+    async def async_step_approve_code(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Send the user to SolidPing, and wait for their answer."""
+        if user_input is not None:
             return self.async_external_step_done(next_step_id="approved")
         return self.async_external_step(
-            step_id="approve",
+            step_id="approve_code",
             url=self._approval.url,
             description_placeholders={"code": self._approval.user_code},
         )
@@ -141,6 +184,16 @@ class SolidPingConfigFlow(ConfigFlow, domain=DOMAIN):
         """Go on with the answer of the user."""
         if self._approval_error:
             return self._show_form({"base": self._approval_error})
+        if self._code:
+            try:
+                token = await self._client().async_exchange_code(
+                    self._approval, self._code, self._verifier
+                )
+            except SolidPingApprovalError:
+                return self._show_form({"base": "approval_expired"})
+            except SolidPingError:
+                return self._show_form({"base": "cannot_connect"})
+            return await self._async_use_token(token)
         # Not kept: if it fails, the form must not submit it again.
         return await self._async_use_token(self._input.pop(CONF_TOKEN))
 

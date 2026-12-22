@@ -41,6 +41,10 @@
       },
       "approve": {
         "title": "Approuver dans SolidPing",
+        "description": "Choisissez l'organisation dans SolidPing et cliquez sur **Approuver**."
+      },
+      "approve_code": {
+        "title": "Approuver dans SolidPing",
         "description": "Choisissez l'organisation dans SolidPing, vérifiez que le code est **{code}**, confirmez que la demande vient de vous, puis cliquez sur **Approuver**. Revenez ensuite ici."
       }
     },

@@ -128,9 +128,9 @@ not available, it polls every minute.
 
 ## Permissions
 
-The approval creates an API token named **Home Assistant** in your SolidPing account, valid 90 days. Home Assistant then
-asks you to approve again, the same way. To avoid that, or if your server cannot approve from the browser, create a
-token yourself (**Account > Tokens**) in the organization you want, and enter it in the form.
+The approval creates an API token named **Home Assistant** in your SolidPing account. It is valid 90 days, or for the
+duration you choose when approving (since SolidPing 0.74). When it expires, Home Assistant asks you to approve again.
+You can also create a token yourself (**Account > Tokens**) in the organization you want, and enter it in the form.
 
 A token acts as its owner. A viewer's token is enough for the sensors. The switches, the maintenance actions and the
 creation of the heartbeat check need the user role.
