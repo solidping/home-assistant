@@ -1,13 +1,17 @@
 {
   "domain": "solidping",
   "name": "SolidPing",
-  "codeowners": ["@fclairamb"],
+  "codeowners": [
+    "@fclairamb"
+  ],
   "config_flow": true,
   "documentation": "https://github.com/solidping/home-assistant",
   "integration_type": "service",
   "iot_class": "cloud_push",
   "issue_tracker": "https://github.com/solidping/home-assistant/issues",
-  "loggers": ["custom_components.solidping"],
+  "loggers": [
+    "custom_components.solidping"
+  ],
   "requirements": [],
-  "version": "0.0.0"
+  "version": "0.1.0"
 }
