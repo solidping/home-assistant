@@ -2,7 +2,7 @@
 
 Agent instructions for every coding agent. `CLAUDE.md` is a one-line `@AGENTS.md` stub: edit this file.
 
-Home Assistant custom integration for SolidPing (`../solidping`), installed with HACS. What it offers: `README.md`.
+Home Assistant custom integration for SolidPing (`../solidping`), installed from the Marketplace (HACS before Home Assistant 2026.11). What it offers: `README.md`.
 
 ## Rules
 
@@ -29,7 +29,7 @@ Home Assistant custom integration for SolidPing (`../solidping`), installed with
 ## Releasing
 
 Merge the `chore(release): vX.Y.Z` PR of release-please: it bumps the version in `manifest.json`, tags and creates
-the GitHub release that HACS offers. Never set the version by hand.
+the GitHub release that the Marketplace offers. Never set the version by hand.
 
 ## Specs
 

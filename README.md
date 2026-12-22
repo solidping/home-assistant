@@ -8,14 +8,23 @@ server.
 
 ## Install
 
-1. In HACS, open the menu (top right), **Custom repositories**, and add
-   `https://github.com/solidping/home-assistant` with the type **Integration**.
-2. Search for **SolidPing** in HACS, download it, and restart Home Assistant.
-3. In SolidPing, create an API token (**Account > Tokens**).
-4. In Home Assistant, go to **Settings > Devices & services > Add integration > SolidPing**, and give the address of
-   your server and the token.
+1. Open this repository in the Marketplace of your Home Assistant, and select **Install**:
 
-Without HACS: copy `custom_components/solidping` into the `custom_components` folder of your configuration.
+   [![Open this integration on your Home Assistant.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=solidping&repository=home-assistant&category=integration)
+
+   Or by hand: **Settings > Marketplace > Add from link**, with `https://github.com/solidping/home-assistant`.
+2. Restart Home Assistant if it asks for it.
+3. In SolidPing, create an API token (**Account > Tokens**).
+4. Add the integration, and give the address of your server and the token:
+
+   [![Add the SolidPing integration to your Home Assistant.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=solidping)
+
+   Or by hand: **Settings > Devices & services > Add integration > SolidPing**.
+
+Home Assistant 2026.10 has no Marketplace. There, use [HACS](https://www.hacs.xyz/): menu (top right),
+**Custom repositories**, the same address with the type **Integration**, then download **SolidPing** and restart.
+
+Without either: copy `custom_components/solidping` into the `custom_components` folder of your configuration.
 
 Needs Home Assistant 2026.10 or later. A token belongs to the organization it was created in, so
 the form does not ask for one: add the integration once per organization, each time with a token of that organization.
