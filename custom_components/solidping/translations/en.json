@@ -3,51 +3,65 @@
     "step": {
       "user": {
         "title": "Connect to SolidPing",
-        "description": "Create an API token in SolidPing, in your account's **Tokens** page. The organization is the one you create the token in: there is nothing else to enter.",
+        "description": "SolidPing opens in your browser: pick the organization and click **Approve**, and you are done.",
         "data": {
           "url": "Server address",
-          "token": "API token",
+          "token": "API token (optional)",
           "verify_ssl": "Verify the TLS certificate",
           "heartbeat": "Alert me when Home Assistant goes offline"
         },
         "data_description": {
           "url": "Keep the default for the hosted service, or give the address of your own server.",
-          "token": "Starts with pat_. Use one of a user who may edit checks to pause them and to start maintenance windows.",
+          "token": "Leave empty to approve the access in SolidPing. Fill in only to use a token of your own, which starts with pat_.",
           "verify_ssl": "Turn off only for a server with a self-signed certificate.",
           "heartbeat": "Creates a heartbeat check in SolidPing that Home Assistant pings every minute."
         }
       },
       "reconfigure": {
         "title": "Reconfigure SolidPing",
+        "description": "Submit to approve the access again in SolidPing.",
         "data": {
           "url": "Server address",
-          "token": "API token",
+          "token": "API token (optional)",
           "verify_ssl": "Verify the TLS certificate"
         },
         "data_description": {
           "url": "The same organization must be reachable there.",
-          "token": "A token of the same organization.",
+          "token": "Leave empty to approve the access in SolidPing. Fill in only to use a token of your own, which starts with pat_.",
           "verify_ssl": "Turn off only for a server with a self-signed certificate."
         }
       },
       "reauth_confirm": {
-        "title": "New token needed",
-        "description": "SolidPing refuses the API token of {organization}. It may have expired or been revoked.",
-        "data": { "token": "API token" },
-        "data_description": { "token": "A new token of the same organization." }
+        "title": "Access needs to be renewed",
+        "description": "SolidPing refuses the access of {organization}. It may have expired or been revoked. Submit to approve it again in SolidPing.",
+        "data": { "token": "API token (optional)" },
+        "data_description": {
+          "token": "Leave empty to approve the access in SolidPing. Fill in only to use a token of your own, which starts with pat_."
+        }
+      },
+      "approve": {
+        "title": "Approve in SolidPing",
+        "description": "Pick the organization in SolidPing and click **Approve**."
+      },
+      "approve_code": {
+        "title": "Approve in SolidPing",
+        "description": "Pick the organization in SolidPing, check that the code is **{code}**, confirm that you started this, and click **Approve**. Then come back here."
       }
     },
     "error": {
+      "approval_denied": "The access was denied in SolidPing. Submit to ask again.",
+      "approval_expired": "The access was not approved in time. Submit to ask again.",
       "cannot_connect": "Could not reach SolidPing at this address, or it refused the request.",
       "forbidden": "SolidPing knows this token but refuses access with it. Use one of the type Full access, and check in SolidPing that your account has no password change or two-factor setup pending.",
       "invalid_auth": "This server does not accept this token. Check that the token was created on this server, was copied whole, has not expired and is not limited to MCP.",
-      "invalid_url": "This is not a valid address."
+      "invalid_url": "This is not a valid address.",
+      "token_needed": "This server cannot approve an access from the browser. Update it, or create an API token in your account's Tokens page and enter it here."
     },
     "abort": {
       "already_configured": "This organization is already set up.",
-      "reauth_successful": "The token was replaced.",
+      "reauth_successful": "The access was renewed.",
       "reconfigure_successful": "The settings were saved.",
-      "wrong_organization": "This token belongs to another organization."
+      "wrong_organization": "This is not the organization that is set up here."
     }
   },
   "options": {
