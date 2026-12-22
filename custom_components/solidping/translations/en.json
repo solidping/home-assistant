@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Connect to SolidPing",
-        "description": "Create an API token in SolidPing, in your account's **Tokens** page. The token gives access to one organization.",
+        "description": "Create an API token in SolidPing, in your account's **Tokens** page. The organization is the one you create the token in: there is nothing else to enter.",
         "data": {
           "url": "Server address",
           "token": "API token",
@@ -39,7 +39,8 @@
     },
     "error": {
       "cannot_connect": "Could not reach SolidPing at this address, or it refused the request.",
-      "invalid_auth": "SolidPing refuses this token.",
+      "forbidden": "SolidPing knows this token but refuses access with it. Use one of the type Full access, and check in SolidPing that your account has no password change or two-factor setup pending.",
+      "invalid_auth": "This server does not accept this token. Check that the token was created on this server, was copied whole, has not expired and is not limited to MCP.",
       "invalid_url": "This is not a valid address."
     },
     "abort": {
