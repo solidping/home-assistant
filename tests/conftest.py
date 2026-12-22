@@ -52,6 +52,7 @@ class FakeSolidPing:
         self.subscribed = asyncio.Event()
         self.realtime = True
         self.fail_window_checks = False
+        self.forbidden = False
 
     def app(self) -> web.Application:
         """Return the application."""
@@ -96,6 +97,8 @@ class FakeSolidPing:
                 )
 
     async def _me(self, _request: web.Request) -> web.Response:
+        if self.forbidden:
+            return web.json_response({"title": "Forbidden"}, status=403)
         return web.json_response({"organization": {**ORG, "slug": self.slug}})
 
     async def _list_checks(self, request: web.Request) -> web.Response:

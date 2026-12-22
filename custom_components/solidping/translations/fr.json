@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Se connecter à SolidPing",
-        "description": "Créez un jeton d'API dans SolidPing, dans la page **Jetons** de votre compte. Le jeton donne accès à une organisation.",
+        "description": "Créez un jeton d'API dans SolidPing, dans la page **Jetons** de votre compte. L'organisation est celle où vous créez le jeton : il n'y a rien d'autre à saisir.",
         "data": {
           "url": "Adresse du serveur",
           "token": "Jeton d'API",
@@ -39,7 +39,8 @@
     },
     "error": {
       "cannot_connect": "SolidPing est injoignable à cette adresse, ou a refusé la requête.",
-      "invalid_auth": "SolidPing refuse ce jeton.",
+      "forbidden": "SolidPing reconnaît ce jeton mais refuse l'accès. Prenez-en un de type Accès complet, et vérifiez dans SolidPing que votre compte n'a pas de changement de mot de passe ou de double authentification en attente.",
+      "invalid_auth": "Ce serveur n'accepte pas ce jeton. Vérifiez qu'il a été créé sur ce serveur, copié en entier, qu'il n'a pas expiré et qu'il n'est pas limité à MCP.",
       "invalid_url": "Cette adresse n'est pas valide."
     },
     "abort": {

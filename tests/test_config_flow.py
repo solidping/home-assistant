@@ -49,6 +49,8 @@ async def test_errors(hass: HomeAssistant, server: FakeSolidPing) -> None:
     assert (await submit(hass, server.url, "pat_x"))["errors"] == {
         CONF_TOKEN: "invalid_auth"
     }
+    server.forbidden = True
+    assert (await submit(hass, server.url))["errors"] == {CONF_TOKEN: "forbidden"}
     assert (await submit(hass, "http://127.0.0.1:1"))["errors"] == {
         "base": "cannot_connect"
     }

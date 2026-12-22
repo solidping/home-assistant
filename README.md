@@ -17,7 +17,8 @@ server.
 
 Without HACS: copy `custom_components/solidping` into the `custom_components` folder of your configuration.
 
-Needs Home Assistant 2026.10 or later. A token belongs to one organization: add the integration once per organization.
+Needs Home Assistant 2026.10 or later. A token belongs to the organization it was created in, so
+the form does not ask for one: add the integration once per organization, each time with a token of that organization.
 
 ## What you get
 

@@ -21,7 +21,13 @@ from homeassistant.helpers.selector import (
     TextSelectorType,
 )
 
-from .api import SolidPingAuthError, SolidPingClient, SolidPingError, normalize_url
+from .api import (
+    SolidPingAuthError,
+    SolidPingClient,
+    SolidPingError,
+    SolidPingForbiddenError,
+    normalize_url,
+)
 from .const import CONF_HEARTBEAT, DEFAULT_URL, DOMAIN
 from .coordinator import SolidPingConfigEntry
 
@@ -74,6 +80,8 @@ class SolidPingConfigFlow(ConfigFlow, domain=DOMAIN):
             await client.async_get_active_incidents()
         except SolidPingAuthError:
             return {}, {}, {CONF_TOKEN: "invalid_auth"}
+        except SolidPingForbiddenError:
+            return {}, {}, {CONF_TOKEN: "forbidden"}
         except SolidPingError:
             return {}, {}, {"base": "cannot_connect"}
         return data, org, {}
