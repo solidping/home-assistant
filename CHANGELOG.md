@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/solidping/home-assistant/compare/v0.1.1...v0.2.0) (2026-12-22)
+
+
+### Features
+
+* connect by approving in SolidPing ([#5](https://github.com/solidping/home-assistant/issues/5)) ([2ef40ce](https://github.com/solidping/home-assistant/commit/2ef40ce3ec0e22178cbe7500558c58a351622074))
+
 ## [0.1.1](https://github.com/solidping/home-assistant/compare/v0.1.0...v0.1.1) (2026-12-22)
 
 
