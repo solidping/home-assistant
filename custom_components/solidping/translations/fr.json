@@ -1,0 +1,138 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Se connecter à SolidPing",
+        "description": "Créez un jeton d'API dans SolidPing, dans la page **Jetons** de votre compte. Le jeton donne accès à une organisation.",
+        "data": {
+          "url": "Adresse du serveur",
+          "token": "Jeton d'API",
+          "verify_ssl": "Vérifier le certificat TLS",
+          "heartbeat": "M'alerter quand Home Assistant est hors ligne"
+        },
+        "data_description": {
+          "url": "Gardez la valeur par défaut pour le service hébergé, ou donnez l'adresse de votre propre serveur.",
+          "token": "Commence par pat_. Prenez celui d'un utilisateur qui peut modifier les checks pour les mettre en pause et démarrer des maintenances.",
+          "verify_ssl": "À désactiver seulement pour un serveur au certificat auto-signé.",
+          "heartbeat": "Crée dans SolidPing un check heartbeat que Home Assistant contacte chaque minute."
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigurer SolidPing",
+        "data": {
+          "url": "Adresse du serveur",
+          "token": "Jeton d'API",
+          "verify_ssl": "Vérifier le certificat TLS"
+        },
+        "data_description": {
+          "url": "La même organisation doit y être accessible.",
+          "token": "Un jeton de la même organisation.",
+          "verify_ssl": "À désactiver seulement pour un serveur au certificat auto-signé."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Nouveau jeton nécessaire",
+        "description": "SolidPing refuse le jeton d'API de {organization}. Il a peut-être expiré ou été révoqué.",
+        "data": { "token": "Jeton d'API" },
+        "data_description": { "token": "Un nouveau jeton de la même organisation." }
+      }
+    },
+    "error": {
+      "cannot_connect": "SolidPing est injoignable à cette adresse, ou a refusé la requête.",
+      "invalid_auth": "SolidPing refuse ce jeton.",
+      "invalid_url": "Cette adresse n'est pas valide."
+    },
+    "abort": {
+      "already_configured": "Cette organisation est déjà configurée.",
+      "reauth_successful": "Le jeton a été remplacé.",
+      "reconfigure_successful": "Les réglages ont été enregistrés.",
+      "wrong_organization": "Ce jeton appartient à une autre organisation."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": { "heartbeat": "M'alerter quand Home Assistant est hors ligne" },
+        "data_description": {
+          "heartbeat": "Home Assistant contacte chaque minute un check heartbeat de SolidPing. Désactiver cette option met le check en pause."
+        }
+      }
+    }
+  },
+  "entity": {
+    "event": {
+      "incident": {
+        "name": "Incident",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "opened": "Ouvert",
+              "acknowledged": "Pris en charge",
+              "resolved": "Résolu"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "checks_down": { "name": "Checks en panne", "unit_of_measurement": "checks" },
+      "open_incidents": { "name": "Incidents ouverts", "unit_of_measurement": "incidents" },
+      "response_time": { "name": "Temps de réponse" },
+      "status": {
+        "name": "Statut",
+        "state": {
+          "up": "En ligne",
+          "warning": "Avertissement",
+          "degraded": "Dégradé",
+          "validating": "En validation",
+          "down": "En panne",
+          "stale": "Pas de données",
+          "created": "En attente",
+          "paused": "En pause"
+        }
+      },
+      "uptime_24h": { "name": "Disponibilité (24 heures)" },
+      "uptime_7d": { "name": "Disponibilité (7 jours)" },
+      "uptime_30d": { "name": "Disponibilité (30 jours)" }
+    },
+    "switch": { "monitoring": { "name": "Surveillance" } }
+  },
+  "services": {
+    "start_maintenance": {
+      "name": "Démarrer une maintenance",
+      "description": "Ouvre maintenant une fenêtre de maintenance SolidPing. Ses checks continuent sans ouvrir d'incident.",
+      "fields": {
+        "device_id": {
+          "name": "Checks",
+          "description": "Les checks en maintenance. Choisissez l'organisation pour les couvrir tous."
+        },
+        "duration": {
+          "name": "Durée",
+          "description": "Au bout de laquelle la maintenance se termine d'elle-même."
+        },
+        "title": { "name": "Titre", "description": "Affiché dans SolidPing." },
+        "description": { "name": "Description", "description": "Affichée dans SolidPing." }
+      }
+    },
+    "end_maintenance": {
+      "name": "Terminer une maintenance",
+      "description": "Termine une fenêtre de maintenance SolidPing avant l'heure.",
+      "fields": {
+        "maintenance_uid": {
+          "name": "Maintenance",
+          "description": "Le maintenance_uid renvoyé par l'action de démarrage."
+        },
+        "config_entry_id": {
+          "name": "Organisation",
+          "description": "Nécessaire quand plusieurs organisations sont configurées."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "request_failed": { "message": "SolidPing a refusé la requête : {error}" },
+    "not_a_check": { "message": "L'un des appareils n'est pas un check SolidPing, ou son organisation n'est pas chargée." },
+    "several_organizations": { "message": "Les checks appartiennent à plusieurs organisations. Démarrez une maintenance par organisation." },
+    "choose_organization": { "message": "Choisissez l'organisation de la maintenance." }
+  }
+}

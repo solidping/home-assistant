@@ -1,0 +1,138 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to SolidPing",
+        "description": "Create an API token in SolidPing, in your account's **Tokens** page. The token gives access to one organization.",
+        "data": {
+          "url": "Server address",
+          "token": "API token",
+          "verify_ssl": "Verify the TLS certificate",
+          "heartbeat": "Alert me when Home Assistant goes offline"
+        },
+        "data_description": {
+          "url": "Keep the default for the hosted service, or give the address of your own server.",
+          "token": "Starts with pat_. Use one of a user who may edit checks to pause them and to start maintenance windows.",
+          "verify_ssl": "Turn off only for a server with a self-signed certificate.",
+          "heartbeat": "Creates a heartbeat check in SolidPing that Home Assistant pings every minute."
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure SolidPing",
+        "data": {
+          "url": "Server address",
+          "token": "API token",
+          "verify_ssl": "Verify the TLS certificate"
+        },
+        "data_description": {
+          "url": "The same organization must be reachable there.",
+          "token": "A token of the same organization.",
+          "verify_ssl": "Turn off only for a server with a self-signed certificate."
+        }
+      },
+      "reauth_confirm": {
+        "title": "New token needed",
+        "description": "SolidPing refuses the API token of {organization}. It may have expired or been revoked.",
+        "data": { "token": "API token" },
+        "data_description": { "token": "A new token of the same organization." }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not reach SolidPing at this address, or it refused the request.",
+      "invalid_auth": "SolidPing refuses this token.",
+      "invalid_url": "This is not a valid address."
+    },
+    "abort": {
+      "already_configured": "This organization is already set up.",
+      "reauth_successful": "The token was replaced.",
+      "reconfigure_successful": "The settings were saved.",
+      "wrong_organization": "This token belongs to another organization."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": { "heartbeat": "Alert me when Home Assistant goes offline" },
+        "data_description": {
+          "heartbeat": "Home Assistant pings a heartbeat check in SolidPing every minute. Turning this off pauses the check."
+        }
+      }
+    }
+  },
+  "entity": {
+    "event": {
+      "incident": {
+        "name": "Incident",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "opened": "Opened",
+              "acknowledged": "Acknowledged",
+              "resolved": "Resolved"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "checks_down": { "name": "Checks down", "unit_of_measurement": "checks" },
+      "open_incidents": { "name": "Open incidents", "unit_of_measurement": "incidents" },
+      "response_time": { "name": "Response time" },
+      "status": {
+        "name": "Status",
+        "state": {
+          "up": "Up",
+          "warning": "Warning",
+          "degraded": "Degraded",
+          "validating": "Validating",
+          "down": "Down",
+          "stale": "No data",
+          "created": "Pending",
+          "paused": "Paused"
+        }
+      },
+      "uptime_24h": { "name": "Uptime (24 hours)" },
+      "uptime_7d": { "name": "Uptime (7 days)" },
+      "uptime_30d": { "name": "Uptime (30 days)" }
+    },
+    "switch": { "monitoring": { "name": "Monitoring" } }
+  },
+  "services": {
+    "start_maintenance": {
+      "name": "Start maintenance",
+      "description": "Opens a SolidPing maintenance window now. Its checks keep running without opening incidents.",
+      "fields": {
+        "device_id": {
+          "name": "Checks",
+          "description": "The checks in maintenance. Choose the organization to cover all of them."
+        },
+        "duration": {
+          "name": "Duration",
+          "description": "When the maintenance ends by itself."
+        },
+        "title": { "name": "Title", "description": "Shown in SolidPing." },
+        "description": { "name": "Description", "description": "Shown in SolidPing." }
+      }
+    },
+    "end_maintenance": {
+      "name": "End maintenance",
+      "description": "Ends a SolidPing maintenance window before its time.",
+      "fields": {
+        "maintenance_uid": {
+          "name": "Maintenance",
+          "description": "The maintenance_uid that the start maintenance action returned."
+        },
+        "config_entry_id": {
+          "name": "Organization",
+          "description": "Needed when several organizations are set up."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "request_failed": { "message": "SolidPing refused the request: {error}" },
+    "not_a_check": { "message": "One of the devices is not a SolidPing check, or its organization is not loaded." },
+    "several_organizations": { "message": "The checks belong to several organizations. Start one maintenance per organization." },
+    "choose_organization": { "message": "Choose the organization of the maintenance." }
+  }
+}

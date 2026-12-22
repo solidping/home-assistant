@@ -1,0 +1,19 @@
+{
+  "entity": {
+    "event": { "incident": { "default": "mdi:alert-circle-outline" } },
+    "sensor": {
+      "checks_down": { "default": "mdi:server-network-off" },
+      "open_incidents": { "default": "mdi:alert-circle-outline" },
+      "response_time": { "default": "mdi:timer-outline" },
+      "status": { "default": "mdi:heart-pulse" },
+      "uptime_24h": { "default": "mdi:chart-line" },
+      "uptime_7d": { "default": "mdi:chart-line" },
+      "uptime_30d": { "default": "mdi:chart-line" }
+    },
+    "switch": { "monitoring": { "default": "mdi:radar" } }
+  },
+  "services": {
+    "start_maintenance": { "service": "mdi:wrench-clock" },
+    "end_maintenance": { "service": "mdi:wrench-check" }
+  }
+}

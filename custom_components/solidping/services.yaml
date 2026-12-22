@@ -1,0 +1,35 @@
+start_maintenance:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          multiple: true
+          filter:
+            - integration: solidping
+    duration:
+      required: true
+      default:
+        minutes: 30
+      selector:
+        duration:
+    title:
+      example: Router reboot
+      selector:
+        text:
+    description:
+      selector:
+        text:
+          multiline: true
+
+end_maintenance:
+  fields:
+    maintenance_uid:
+      required: true
+      example: "{{ maintenance.maintenance_uid }}"
+      selector:
+        text:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: solidping
