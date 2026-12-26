@@ -10,7 +10,7 @@ dev = [
     "ruff",
     # Pinned by the bluetooth integration of Home Assistant, which the test helper imports.
     "bluetooth-auto-recovery==1.6.4",
-    "habluetooth==7.1.2",
+    "habluetooth==7.3.0",
 ]
 
 [tool.uv]
