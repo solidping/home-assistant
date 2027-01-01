@@ -117,14 +117,33 @@ async def test_live_status_change_and_incident(
     assert event_type() == "resolved"
 
 
-async def test_results_hints_are_grouped(
-    hass: HomeAssistant, server: FakeSolidPing, loaded: MockConfigEntry
+async def test_subscriptions(server: FakeSolidPing, loaded: MockConfigEntry) -> None:
+    """The kinds of check changes are asked for by name."""
+    assert server.subscriptions == [
+        {
+            "type": "subscribe",
+            "entity": "checks",
+            "kinds": [
+                "created",
+                "updated",
+                "deleted",
+                "status_changed",
+                "result_added",
+            ],
+        },
+        {"type": "subscribe", "entity": "incidents"},
+    ]
+
+
+@pytest.mark.parametrize("kind", ["result_added", "results"])
+async def test_result_hints_are_grouped(
+    hass: HomeAssistant, server: FakeSolidPing, loaded: MockConfigEntry, kind: str
 ) -> None:
     """A stream of plain results costs one refresh per delay."""
     before = server.requests.count("GET /api/v1/orgs/acme/checks")
     server.checks["api"]["lastResult"]["durationMs"] = 80
     for _ in range(5):
-        await server.push("checks", "results")
+        await server.push("checks", kind)
     await asyncio.sleep(0.2)
     assert server.requests.count("GET /api/v1/orgs/acme/checks") == before
     async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=31))

@@ -15,7 +15,12 @@ CONF_HEARTBEAT_TOKEN = "heartbeat_token"
 POLL_INTERVAL_LIVE = timedelta(minutes=5)
 POLL_INTERVAL_FALLBACK = timedelta(seconds=60)
 
-# Every probe of the organization sends a "results" hint. Status changes are
+# What to hear about the checks. SolidPing before 0.82 ignores the list and sends
+# "checks" for a change and "results" for a result.
+CHECK_KINDS = ["created", "updated", "deleted", "status_changed", "result_added"]
+RESULT_ONLY = (["result_added"], ["results"])
+
+# Every probe of the organization sends such a hint. Status changes are
 # refetched at once, plain results (response times) at most this often.
 RESULTS_REFRESH_DELAY = 30.0
 
