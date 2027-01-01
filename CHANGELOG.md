@@ -5,7 +5,7 @@
 
 ### Features
 
-* ask for check changes and new results by name ([#10](https://github.com/solidping/home-assistant/issues/10)) ([f2a2b55](https://github.com/solidping/home-assistant/commit/f2a2b5535d05d881249881d4c283569182b97a3e))
+* **Ready for upcoming SolidPing versions**: the integration now subscribes by name to the live events it uses (checks created, updated, deleted or changing status, and new results) instead of relying on the `results` event, which SolidPing is deprecating. Status changes still refresh at once, and new results at most every 30 seconds. Servers older than SolidPing 0.82 keep working as before ([#10](https://github.com/solidping/home-assistant/issues/10)) ([f2a2b55](https://github.com/solidping/home-assistant/commit/f2a2b5535d05d881249881d4c283569182b97a3e))
 
 ## [0.2.0](https://github.com/solidping/home-assistant/compare/v0.1.1...v0.2.0) (2026-12-22)
 
