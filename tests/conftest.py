@@ -23,6 +23,15 @@ TOKEN = "pat_good"
 ORG = {"uid": "org-1", "slug": "acme", "name": "Acme"}
 
 
+@pytest.fixture(autouse=True, scope="session")
+def mock_bluetooth_adapters() -> None:
+    """Turn off the Bluetooth mock of the test helper.
+
+    SolidPing does not use Bluetooth, and that mock only works with the exact
+    Bluetooth packages that Home Assistant pins.
+    """
+
+
 def make_check(uid: str, status: str = "up", **values: Any) -> dict[str, Any]:
     """Return a check as the list endpoint renders it."""
     return {
