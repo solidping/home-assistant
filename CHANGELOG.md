@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/solidping/home-assistant/compare/v0.2.0...v0.3.0) (2027-01-01)
+
+
+### Features
+
+* ask for check changes and new results by name ([#10](https://github.com/solidping/home-assistant/issues/10)) ([f2a2b55](https://github.com/solidping/home-assistant/commit/f2a2b5535d05d881249881d4c283569182b97a3e))
+
 ## [0.2.0](https://github.com/solidping/home-assistant/compare/v0.1.1...v0.2.0) (2026-12-22)
 
 
