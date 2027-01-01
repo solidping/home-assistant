@@ -23,10 +23,12 @@ from .api import (
     SolidPingNotFoundError,
 )
 from .const import (
+    CHECK_KINDS,
     CONF_HEARTBEAT_CHECK,
     DOMAIN,
     POLL_INTERVAL_FALLBACK,
     POLL_INTERVAL_LIVE,
+    RESULT_ONLY,
     RESULTS_REFRESH_DELAY,
     UPTIME_INTERVAL,
     UPTIME_PERIODS,
@@ -138,12 +140,14 @@ class SolidPingCoordinator(DataUpdateCoordinator[SolidPingData]):
             match message.get("type"):
                 case "hello":
                     connected = True
-                    for entity in ("checks", "incidents"):
-                        await socket.send_json({"type": "subscribe", "entity": entity})
+                    await socket.send_json(
+                        {"type": "subscribe", "entity": "checks", "kinds": CHECK_KINDS}
+                    )
+                    await socket.send_json({"type": "subscribe", "entity": "incidents"})
                     self.update_interval = POLL_INTERVAL_LIVE
                     # What changed while disconnected is not replayed.
                     await self.async_request_refresh()
-                case "update" if message.get("kinds") == ["results"]:
+                case "update" if message.get("kinds") in RESULT_ONLY:
                     self._async_schedule_results_refresh()
                 case "update" | "resync":
                     self._async_cancel_results_refresh()

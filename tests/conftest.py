@@ -53,6 +53,7 @@ class FakeSolidPing:
         self.requests: list[str] = []
         self.sockets: list[web.WebSocketResponse] = []
         self.subscribed = asyncio.Event()
+        self.subscriptions: list[dict[str, Any]] = []
         self.realtime = True
         self.fail_window_checks = False
         self.forbidden = False
@@ -236,6 +237,7 @@ class FakeSolidPing:
         await socket.send_json({"type": "hello", "protocol": 2})
         entities = set()
         async for msg in socket:
+            self.subscriptions.append(msg.json())
             entities.add(msg.json()["entity"])
             if entities == {"checks", "incidents"}:
                 self.subscribed.set()
